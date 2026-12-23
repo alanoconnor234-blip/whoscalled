@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Who’s Called</title>
+<meta name="description" content="Theatre rehearsal scheduler: plan by scene, act or full run and see which actors and creatives are called.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Limelight&family=Rozha+One&display=swap">
+<style>
+html{-webkit-text-size-adjust:100%}body{margin:0}:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}[hidden]{display:none!important}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#170b0e);--ink:light-dark(#21090f,#f8ebe8);--soft:light-dark(#6d4f55,#c4a5a8);--line:light-dark(#e6d6d8,#43262c);--panel:light-dark(#faf1f1,#251217);--red:light-dark(#8e1428,#ff9aa5);--fill:light-dark(#8e1428,#a51d33);--sun:#ffd43b;--warn:light-dark(#a33a00,#ffb27d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+a{color:var(--red);font-weight:600;text-underline-offset:3px}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,.day b{font-family:"Rozha One",Georgia,serif;font-weight:400;line-height:1.05}
+h2{font-size:28px}h3{font-size:17px}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1160px;margin:auto}
+header{color:#fff;background:linear-gradient(#0000 60%,#3a0510aa),repeating-linear-gradient(90deg,#6d0c1c 0,#94172c 22px,#a81f36 34px,#7c0f21 52px,#6d0c1c 64px);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 32px);border-bottom:6px solid var(--sun)}
+h1{font-size:clamp(28px,5vw,42px);text-shadow:0 2px 0 #3a0510;overflow-wrap:anywhere}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+.top>div:first-child{flex:1 1 300px}.app,h1.solo{white-space:nowrap;font:400 clamp(28px,11vw,64px)/1 Limelight,"Rozha One",Georgia,serif;color:var(--sun);text-shadow:0 3px 0 #3a0510}.app{margin-bottom:14px}.side{display:grid;gap:14px;justify-items:end}.run{font-family:"Rozha One",Georgia,serif;font-size:clamp(22px,3.4vw,30px);line-height:1.15;text-align:right;text-shadow:0 2px 0 #3a0510}.run small{display:block;font:500 16px/1.4 Figtree,system-ui,sans-serif;margin-top:4px}.next{margin-top:8px;font-weight:500;text-shadow:0 1px 2px #3a0510}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
+button:hover{border-color:var(--red)}
+.go{background:var(--fill);border-color:var(--fill);color:#fff}
+.sm{padding:6px 12px;font-size:15px}
+header button,header select{background:#3a0510;border-color:#ffffff55;color:#fff}
+:focus-visible{outline:3px solid light-dark(#1666c5,#8cc4ff);outline-offset:2px}
+header :focus-visible{outline-color:var(--sun)}
+select,input,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid light-dark(#b99aa0,#77505a);border-radius:8px;background:var(--bg);font-size:16px}
+.top:has(+nav[hidden]){padding-bottom:24px}
+nav{display:flex;gap:4px;margin-top:24px;overflow-x:auto}
+header nav button{flex:none;background:none;border:0;border-radius:8px 8px 0 0;color:#fff}
+header nav button[aria-current=true]{background:var(--sun);color:#21090f}
+main{padding-block:28px 72px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:20px}
+.bar label{flex:0 1 270px}label{display:block;font-weight:600;font-size:15px}label>*{font-weight:400;margin-top:4px}
+.month{margin:32px 0 4px;color:var(--red)}
+.reh{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:4px 20px;padding:20px 0;border-top:1px solid var(--line)}
+.day{text-align:center;line-height:1.2;color:var(--soft);font-weight:600}.day b{display:block;font-size:46px;color:var(--ink)}
+.what{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.tag{padding:3px 11px;border-radius:6px;background:var(--panel);border:1px solid var(--line);font-weight:700}
+.tag.act{background:var(--fill);border-color:var(--fill);color:#fff}.tag.full{background:var(--sun);border-color:var(--sun);color:#21090f}
+.names{margin-top:6px}.soft{color:var(--soft)}.warn{color:var(--warn);font-weight:600}
+.past{opacity:.7}.acts{display:flex;gap:6px;align-items:start}
+.empty{max-width:640px;padding:28px;background:var(--panel);border-radius:12px}.empty p{margin:10px 0 18px}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse}th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:center;font-size:15px}
+thead th{vertical-align:bottom;min-width:92px;font-weight:600;background:var(--panel)}
+th:first-child{position:sticky;left:0;background:var(--panel);text-align:left;min-width:128px;max-width:170px;z-index:1}
+.g th,.g td{background:var(--panel);color:var(--red);font-weight:700}td.on{background:var(--fill);color:#fff;font-weight:700}td.bad{background:var(--sun);color:#21090f;font-weight:700}
+.item{display:flex;gap:16px;justify-content:space-between;align-items:start;padding:14px 0;border-top:1px solid var(--line)}
+.item>div:first-child{flex:1}
+dialog{width:min(720px,calc(100vw - 20px));max-height:92dvh;border:0;border-radius:14px;padding:0;background:var(--bg);color:var(--ink);box-shadow:0 20px 70px #0008}
+dialog::backdrop{background:#21090fb0}
+form{padding:22px;display:grid;gap:18px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:700;padding:0;margin-bottom:8px}
+.grp{padding:10px 0;border-top:1px solid var(--line)}
+.pick{font-weight:500;padding:6px 13px}.pick[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}.pick.f[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:#21090f}
+.pick small{font-size:13px}.pick.sub{border-style:dashed;border-color:var(--red)}
+.pick:disabled{opacity:.5;cursor:default}
+.foot{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);margin:0 -22px -22px;padding:14px 22px;display:flex;flex-wrap:wrap;gap:8px}.foot .sp{flex:1}
+#toast{position:fixed;left:50%;translate:-50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:#21090f;color:#fff;border:1px solid #ffffff40;padding:10px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 32px);z-index:9}
+#toast button{background:var(--sun);color:#21090f;border:0}
+#note{background:var(--sun);color:#21090f;padding-block:10px;font-weight:600}
+@media(max-width:600px){.side{justify-items:start}.run{text-align:left}.reh{grid-template-columns:58px minmax(0,1fr);gap:4px 14px}.day b{font-size:36px}.acts{grid-column:2;margin-top:8px}form{padding:16px}.foot{margin:0 -16px -16px;padding:12px 16px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+<p class="app" id="app" hidden>Who’s Called</p>
+<div class="top"><div><h1 id="title">Who’s Called</h1><p class="next" id="next">Loading…</p></div><div class="side"><p class="run" id="run" hidden></p><div class="row" id="prod"></div></div></div>
+<nav id="tabs" aria-label="Sections"></nav></div></header>
+<div id="note" class="band" role="status" hidden></div>
+<main class="band"><div class="in" id="view"></div></main>
+<dialog id="dlg" aria-label="Edit"></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const $=s=>document.querySelector(s),KINDS=['productions','cast','scenes','rehearsals','contacts'];// contacts: phone numbers
+const S=Object.fromEntries(KINDS.map(k=>[k,{}]));
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const dt=s=>new Date(s+'T12:00');
+const shift=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+const fmt=(s,o)=>dt(s).toLocaleDateString('en-GB',o);
+const long=s=>fmt(s,{weekday:'long',day:'numeric',month:'long'});
+const nat=(a,b)=>String(a).localeCompare(String(b),'en',{numeric:true});
+const and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
+let mem={};try{mem=JSON.parse(localStorage.getItem('reh')||'{}')}catch{}
+const keep=o=>{Object.assign(mem,o);try{localStorage.setItem('reh',JSON.stringify(mem))}catch{}};
+let db=null,dl=null,ready=false,canWrite=true,tab=mem.tab||'schedule',past=false;
+
+// ---------- storage
+const fail=()=>note('That change was not saved. This browser’s storage may be full or blocked.');
+function note(t){$('#note').textContent=t||'';$('#note').hidden=!t}
+const pend=new Map;let chain=Promise.resolve();
+// saves go one at a time; pending ones stay on screen if a live update lands first
+function save(k,i,o){const old=S[k][i],key=k+'/'+i;if(o)S[k][i]=o;else delete S[k][i];draw();if(!db)return;const t={k,i,o};pend.set(key,t);
+  chain=chain.then(async()=>{try{const d=db.doc(key);await(o?d.set(o):d.delete())}catch(e){if(pend.get(key)===t){if(old)S[k][i]=old;else delete S[k][i]}fail(e)}if(pend.get(key)===t)pend.delete(key);draw()})}
+const put=save,del=(k,i)=>save(k,i,null);
+let tt;function toast(t,undo){const b=$('#toast');b.innerHTML='<span>'+esc(t)+'</span>'+(undo?'<button class="sm">Undo</button>':'');b.hidden=false;if(undo)b.querySelector('button').onclick=()=>{b.hidden=true;undo()};clearTimeout(tt);tt=setTimeout(()=>b.hidden=true,undo?9000:3500)}
+
+// ---------- this browser's own storage and file saving
+const KEY='whoscalled-data';
+const LOCAL={
+  db(){
+    const read=()=>JSON.parse(localStorage.getItem(KEY)||'{}'),subs={};
+    try{localStorage.setItem(KEY+'-test','1');localStorage.removeItem(KEY+'-test');read()}catch{return null}
+    const emit=c=>{const all=read();subs[c]?.({docs:Object.keys(all).filter(p=>p.startsWith(c+'/')).map(p=>({id:p.slice(c.length+1),data:()=>all[p]}))})};
+    const write=(p,o)=>{const all=read();if(o)all[p]=o;else delete all[p];localStorage.setItem(KEY,JSON.stringify(all));emit(p.split('/')[0])};
+    addEventListener('storage',e=>{if(e.key===KEY||e.key===null)Object.keys(subs).forEach(emit)});
+    return{doc:p=>({set:async o=>write(p,o),delete:async()=>write(p,null)}),collection:c=>({limit(){return this},onSnapshot(f){subs[c]=f;emit(c)}})};
+  },
+  downloads:()=>({async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar;charset=utf-8'}));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}})
+};
+
+// ---------- the show
+const phone=i=>S.contacts[i]?.phone||'';
+const tel=i=>phone(i)?`<p><a href="tel:${esc(phone(i).replace(/[^+\d]/g,''))}">${esc(phone(i))}</a></p>`:canWrite?'<p class="soft">No phone number yet</p>':'';
+const setPhone=(i,t)=>{if(t!==phone(i))t?put('contacts',i,{pid:pid(),phone:t}):del('contacts',i)};
+// "11-23 January at 19:30", naming both months only when they differ
+function runText(p){let a=p?.open,b=p?.close||a;if(!a)return'';if(b<a)[a,b]=[b,a];const D={day:'numeric'},M={day:'numeric',month:'long'};return(a===b?fmt(a,M):(a.slice(0,7)===b.slice(0,7)?fmt(a,D)+'-':fmt(a,M)+' - ')+fmt(b,M))+(p.show?' at '+p.show:'')}
+const pid=()=>S.productions[mem.pid]?mem.pid:Object.keys(S.productions).sort((a,b)=>nat(S.productions[a].title,S.productions[b].title))[0];
+const mine=k=>Object.entries(S[k]).filter(([,o])=>o.pid===pid()).map(([i,o])=>({...o,id:i}));
+const byOrder=l=>l.sort((a,b)=>(a.order??0)-(b.order??0)||nat(a.name,b.name));
+// both groups live in the 'cast' collection; creatives carry group:'creative'
+const isC=c=>c.group==='creative',cast=()=>byOrder(mine('cast').filter(c=>!isC(c))),crew=()=>byOrder(mine('cast').filter(isC)),people=()=>[...cast(),...crew()];
+const scenes=()=>mine('scenes').sort((a,b)=>a.act-b.act||nat(a.num,b.num));
+const rehs=()=>mine('rehearsals').sort((a,b)=>nat(a.date+a.start,b.date+b.start));
+const nActs=()=>Math.max(1,S.productions[pid()]?.acts||1,...scenes().map(s=>s.act));
+const actList=()=>Array.from({length:nActs()},(_,i)=>i+1);
+// who the chosen acts and scenes need, before anyone is added or released by hand
+function needed(r,C=people(),Z=scenes()){if(r.full)return new Set(C.map(c=>c.id));const s=new Set;for(const z of Z)if((r.acts||[]).includes(z.act)||(r.scenes||[]).includes(z.id))for(const c of z.cast||[])s.add(c);return s}
+function called(r,C=people(),Z=scenes()){const s=needed(r,C,Z);for(const c of r.add||[])s.add(c);for(const c of r.out||[])s.delete(c);return C.filter(c=>s.has(c.id))}
+const away=(c,r)=>(c.away||[]).includes(r.date);
+function parts(r){if(r.full)return[['full','Full run'],...(r.other?[['',r.other]]:[])];const Z=scenes(),o=[];for(const a of actList()){if((r.acts||[]).includes(a))o.push(['act','Act '+a]);else{const z=Z.filter(z=>z.act===a&&(r.scenes||[]).includes(z.id));if(z.length)o.push(['','Act '+a+', Scene'+(z.length>1?'s ':' ')+and(z.map(x=>x.num))])}}if(r.other)o.push(['',r.other]);return o.length?o:[['','To be decided']]}
+const time=r=>r.start+(r.end?' to '+r.end:'');
+const names=l=>l.map(c=>c.name).join(', ');
+// who is called, one line per group
+function lines(r,L){if(!L.length)return[['Called','Nobody yet']];if(r.full&&L.length===people().length)return[['Called ('+L.length+')',crew().length?'Full company, all actors and creatives':'Full company']];const a=L.filter(c=>!isC(c)),c=L.filter(isC);return[...(a.length?[['Actors ('+a.length+')',names(a)]]:[]),...(c.length?[['Creatives ('+c.length+')',names(c)]]:[])]}
+const plain=(r,L)=>lines(r,L).map(x=>x.join(': ')).join('\n');
+
+// ---------- views
+const TABS={schedule:'Schedule',grid:'Call grid',cast:'Actors',crew:'Creatives',scenes:'Acts and scenes'};
+const ed=h=>canWrite?h:'';
+function draw(){
+  const p=S.productions[pid()],P=Object.keys(S.productions);
+  $('#title').textContent=p?.title||'Who’s Called';$('#app').hidden=!p;$('#title').classList.toggle('solo',!p);const rt=runText(p);$('#run').hidden=!rt;$('#run').innerHTML=esc(rt)+(p?.mats?'<small>'+esc(p.mats)+'</small>':'');
+  $('#prod').innerHTML=!p?'':(P.length>1?`<select id="psel" aria-label="Production" style="width:auto;max-width:220px;margin:0">${P.map(i=>`<option value="${esc(i)}" ${i===pid()?'selected':''}>${esc(S.productions[i].title)}</option>`).join('')}</select>`:'')+ed('<button data-do="prod">Show details</button><button data-do="newprod">New show</button>');
+  $('#tabs').hidden=!p;$('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-tab="${k}" aria-current="${k===tab}">${v}</button>`).join('');
+  const n=p&&rehs().find(r=>r.date>=iso(new Date));
+  $('#next').textContent=!ready?'Loading…':n?`Next: ${long(n.date)}, ${n.start}. ${parts(n).map(x=>x[1]).join('; ')}`:p?'No rehearsals coming up yet':'Plan by scene, act or full run, and see who is needed';
+  $('#view').innerHTML=!ready?'':!p?welcome():{schedule:vSched,grid:vGrid,cast:()=>vCast(),crew:()=>vCast(1),scenes:vScenes}[tab]();
+}
+const welcome=()=>canWrite?`<div class="empty"><h2>Start with your show</h2><p>Add your actors and creatives, say who is in each scene, then schedule rehearsals. Pick scenes, a whole act or a full run and the right actors are called for you.</p><div class="row"><button class="go" data-do="newprod">Set up a show</button><button data-do="demo">Load an example</button></div></div>`:'<div class="empty"><h2>Nothing scheduled yet</h2><p>Rehearsals will appear here once the show has been set up.</p></div>';
+const picker=()=>`<label>Show calls for<select id="actor"><option value="">Everyone</option>${[['Actors',cast()],['Creatives',crew()]].filter(g=>g[1].length).map(([g,l])=>`<optgroup label="${g}">${l.map(c=>`<option value="${esc(c.id)}" ${mem.actor===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
+const actor=()=>people().find(c=>c.id===mem.actor);
+function shown(){const a=actor(),t=iso(new Date),C=people(),Z=scenes();return rehs().filter(r=>(past||r.date>=t)&&(!a||called(r,C,Z).some(c=>c.id===a.id)))}
+function vSched(){
+  const all=rehs(),C=cast(),Z=scenes(),W=people();
+  if(!C.length||!Z.length)if(!all.length)return `<div class="empty"><h2>${C.length?'Now add your scenes':'First, add your actors'}</h2><p>${C.length?'Say which actors are in each scene. After that, scheduling a scene calls them automatically.':'Paste the whole list in one go, then mark who is in each scene.'}</p>${ed(`<div class="row"><button class="go" data-do="${C.length?'scene':'castadd'}">${C.length?'Add a scene':'Add actors'}</button><button data-do="reh">Schedule a rehearsal anyway</button></div>`)}</div>`;
+  const L=shown(),t=iso(new Date);let m='',np=all.filter(r=>r.date<t).length;
+  return `<div class="bar">${picker()}<div class="row"><button data-do="copy">Copy as text</button>${dl?'<button data-do="ics">Calendar file</button>':''}${ed('<button class="go" data-do="reh">Add rehearsal</button>')}</div></div>`+
+  (np?`<button class="sm" data-do="past">${past?'Hide':'Show'} ${np} past</button>`:'')+
+  (L.map(r=>{const k=called(r,W,Z),bad=k.filter(c=>away(c,r)),mo=fmt(r.date,{month:'long',year:'numeric'}),h=mo!==m?`<h2 class="month">${mo}</h2>`:'';m=mo;
+    return h+`<article class="reh ${r.date<t?'past':''}"><div class="day">${fmt(r.date,{weekday:'short'})}<b>${dt(r.date).getDate()}</b></div><div><div class="what">${parts(r).map(([c,x])=>`<span class="tag ${c}">${esc(x)}</span>`).join('')}</div><div><strong>${esc(time(r))}</strong>${r.venue?', '+esc(r.venue):''}</div>${lines(r,k).map(([g,n])=>`<p class="names"><strong>${g}:</strong> ${esc(n)}</p>`).join('')}${bad.length?`<p class="warn">Unavailable that day: ${esc(and(bad.map(c=>c.name)))}</p>`:''}${r.notes?`<p class="soft">${esc(r.notes)}</p>`:''}</div>${ed(`<div class="acts"><button class="sm" data-do="reh" data-id="${esc(r.id)}">Edit</button><button class="sm" data-do="dup" data-id="${esc(r.id)}">Repeat</button></div>`)}</article>`}).join('')||`<p class="soft" style="margin-top:20px">${actor()?esc(actor().name)+' isn’t called for anything coming up.':'No rehearsals coming up. Add the first one.'}</p>`)}
+function vGrid(){
+  const C=people(),Z=scenes(),t=iso(new Date),R=rehs().filter(r=>past||r.date>=t),np=rehs().filter(r=>r.date<t).length;
+  if(!C.length||!R.length)return '<div class="empty"><h2>No calls to show yet</h2><p>Once you have added people and at least one upcoming rehearsal, this grid shows everyone against every date.</p></div>';
+  const on=R.map(r=>new Set(called(r,C,Z).map(c=>c.id)));
+  return `<div class="bar"><p class="soft">Yellow “Away” means someone is called on a day they can’t make.</p>${np?`<button class="sm" data-do="past">${past?'Hide':'Show'} ${np} past</button>`:''}</div><div class="wrap"><table><thead><tr><th>Name</th>${R.map(r=>`<th scope="col">${fmt(r.date,{weekday:'short',day:'numeric',month:'short'})}<br>${esc(r.start)}<br><span class="soft">${esc(parts(r).map(x=>x[1].replace(/, Scenes? /,'.')).join('; '))}</span></th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>${C.map((c,i)=>`${!i||isC(c)!==isC(C[i-1])?`<tr class="g"><th scope="rowgroup">${isC(c)?'Creatives':'Actors'}</th><td colspan="${R.length+1}"></td></tr>`:''}<tr><th scope="row">${esc(c.name)}</th>${R.map((r,i)=>on[i].has(c.id)?away(c,r)?'<td class="bad">Away</td>':'<td class="on">Called</td>':'<td></td>').join('')}<td><strong>${on.filter(s=>s.has(c.id)).length}</strong></td></tr>`).join('')}</tbody></table></div>`}
+function vCast(g){const C=g?crew():cast(),Z=scenes(),W=people(),R=rehs().filter(r=>r.date>=iso(new Date));return `<div class="bar"><h2>${C.length} ${g?'creative':'actor'}${C.length===1?'':'s'}</h2>${ed(`<button class="go" data-do="${g?'crewadd':'castadd'}">Add ${g?'creatives':'actors'}</button>`)}</div>`+(C.map(c=>{const z=Z.filter(z=>(z.cast||[]).includes(c.id)),f=(c.away||[]).filter(d=>d>=iso(new Date)).sort();return `<div class="item"><div><h3>${esc(c.name)}${c.role?`<span class="soft">${g?', ':' as '}${esc(c.role)}</span>`:''}</h3>${tel(c.id)}<p class="soft">${g?R.filter(r=>called(r,W,Z).some(x=>x.id===c.id)).length.toString().replace(/^1$/,'1 call').replace(/^(\d+)$/,'$1 calls')+' coming up':z.length?'In '+esc(actList().map(a=>[a,z.filter(x=>x.act===a)]).filter(x=>x[1].length).map(([a,l])=>`Act ${a}: ${l.map(x=>x.num).join(', ')}`).join('; ')):'Not in any scene yet'}</p>${f.length?`<p>Can’t make ${esc(and(f.map(d=>fmt(d,{day:'numeric',month:'short'}))))}</p>`:''}</div>${ed(`<button class="sm" data-do="castedit" data-id="${esc(c.id)}">Edit</button>`)}</div>`}).join('')||`<p class="soft">${g?'Add your director, musical director, choreographer and designers here, then call them for the rehearsals they are needed at.':'Paste your cast list to get going.'}</p>`)}
+function vScenes(){const Z=scenes(),N=Object.fromEntries(cast().map(c=>[c.id,c.name]));return `<div class="bar"><h2>Who is in what</h2>${ed('<button class="go" data-do="scene">Add scene</button>')}</div>`+actList().map(a=>{const z=Z.filter(s=>s.act===a);return `<h2 class="month">Act ${a}</h2>`+(z.map(s=>`<div class="item"><div><h3>Scene ${esc(s.num)}${s.title?': '+esc(s.title):''}</h3><p>${esc((s.cast||[]).filter(i=>N[i]).map(i=>N[i]).join(', '))||'<span class="warn">No actors assigned</span>'}</p></div>${ed(`<button class="sm" data-do="scene" data-id="${esc(s.id)}">Edit</button>`)}</div>`).join('')||'<p class="soft">No scenes yet, so scheduling this act won’t call anyone.</p>')}).join('')}
+
+// ---------- dialogs
+const dlg=$('#dlg');
+function open(html,save,setup){dlg.innerHTML=`<form>${html}</form>`;const f=dlg.querySelector('form');f.onsubmit=e=>{e.preventDefault();if(save(f,e.submitter)!==false)dlg.close()};f.querySelector('[data-x]').onclick=()=>dlg.close();setup?.(f);dlg.showModal()}
+const foot=(d,extra='')=>`<div class="foot"><button class="go">Save</button>${extra}<button type="button" data-x>Cancel</button><span class="sp"></span>${d?'<button type="button" id="f-del">Delete</button>':''}</div>`;
+const chip=(k,v,on,t,c='',dis)=>`<button type="button" class="pick ${c}" data-${k}="${esc(v)}" aria-pressed="${!!on}" ${dis?'disabled':''}>${t}</button>`;
+const val=(f,n)=>f.querySelector('#f-'+n).value.trim();
+
+function dProd(i){const p=S.productions[i]||{acts:2,start:'19:30',end:'22:00'};open(`<h2>${i?'Show details':'New show'}</h2><label>Title<input id="f-title" required maxlength="120" value="${esc(p.title)}"></label><label>Number of acts<input id="f-acts" type="number" min="1" max="12" required value="${p.acts}"></label><fieldset><legend>Show run</legend><div class="two"><label>First night<input id="f-open" type="date" value="${esc(p.open)}"></label><label>Last night<input id="f-close" type="date" value="${esc(p.close)}"></label><label>Curtain up<input id="f-show" type="time" value="${esc(p.show)}"></label></div><label style="margin-top:12px">Matinees or other times (optional)<input id="f-mats" maxlength="80" placeholder="Saturday matinee at 14:30" value="${esc(p.mats)}"></label></fieldset><fieldset><legend>Usual rehearsal</legend><div class="two"><label>Starts<input id="f-start" type="time" value="${esc(p.start)}"></label><label>Ends<input id="f-end" type="time" value="${esc(p.end)}"></label><label>Venue<input id="f-venue" value="${esc(p.venue)}"></label></div></fieldset>${foot(i)}`,
+  f=>{const k=i||id();keep({pid:k,...(i?{}:{actor:''})});if(!i)tab='schedule';put('productions',k,{title:val(f,'title'),acts:+val(f,'acts'),start:val(f,'start'),end:val(f,'end'),venue:val(f,'venue'),open:val(f,'open'),close:val(f,'close'),show:val(f,'show'),mats:val(f,'mats')})},
+  f=>{const b=f.querySelector('#f-del');if(b)b.onclick=()=>{if(b.dataset.sure){const bag=[['productions',i,p]];for(const k of KINDS.slice(1))for(const[j,o]of Object.entries(S[k]))if(o.pid===i)bag.push([k,j,o]);bag.forEach(([k,j])=>del(k,j));dlg.close();toast('Show deleted',()=>bag.forEach(x=>put(...x)))}else{b.dataset.sure=1;b.textContent='Delete show and all its rehearsals?'}}})}
+const JOBS=['Director','Assistant Director','Musical Director','Choreographer','Fight Director','Set Designer','Costume Designer','Sound Designer','Sound Operator','Lighting Designer','Lighting Operator','Production Manager','Stage Manager','Assistant Stage Manager','Photographer'];
+function dAdd(g){open(`<h2>Add ${g?'creatives':'actors'}</h2><label>One person per line: name, ${g?'job':'role'}, phone number (optional)<textarea id="f-list" rows="9" required placeholder="${g?'Helen Marlow, Director, 07700 900113&#10;James Okoro, Musical Director':'Priya Shah, Hermia, 07700 900104&#10;Tom Ellis, Lysander'}"></textarea></label>${g?`<fieldset><legend>Or tap a job to add it</legend><p class="soft" style="margin-bottom:8px">Replace TBC with a name now, or later.</p><div class="row">${JOBS.map(j=>`<button type="button" class="pick" data-job="${j}">${j}</button>`).join('')}</div></fieldset>`:''}${foot()}`,f=>{let n=(g?crew():cast()).length;val(f,'list').split('\n').map(l=>l.trim()).filter(Boolean).forEach(l=>{const[a,...b]=l.split(/[,\t]/),k=id(),ph=/^\s*\+?[\d\s()-]{7,}$/.test(b.at(-1)||'')?b.pop().trim():'';put('cast',k,{pid:pid(),name:a.trim(),role:b.join(',').trim(),away:[],order:n++,...(g?{group:'creative'}:{})});if(ph)setPhone(k,ph)})},f=>f.addEventListener('click',e=>{const j=e.target.closest('[data-job]')?.dataset.job;if(j){const t=f.querySelector('#f-list');t.value=(t.value.trim()?t.value.trimEnd()+'\n':'')+'TBC, '+j;t.scrollTop=1e5}}))}
+function dCast(i){const c=S.cast[i],A=new Set(c.away||[]);open(`<h2>Edit ${isC(c)?'creative':'actor'}</h2><div class="two"><label>Name<input id="f-name" required value="${esc(c.name)}"></label><label>${isC(c)?'Job':'Role'}<input id="f-role" value="${esc(c.role)}" ${isC(c)?'list="jobs"':''}></label><label>Phone number<input id="f-phone" type="tel" maxlength="30" value="${esc(phone(i))}"></label></div><datalist id="jobs">${JOBS.map(j=>`<option value="${j}">`).join('')}</datalist><fieldset><legend>Dates they can’t make</legend><div class="row"><input id="f-date" type="date" aria-label="Date" style="width:auto"><button type="button" id="f-add">Add date</button></div><div class="row" id="f-aways" style="margin-top:10px"></div></fieldset>${foot(1)}`,
+  f=>{const d=val(f,'date');if(d)A.add(d);put('cast',i,{...S.cast[i],name:val(f,'name'),role:val(f,'role'),away:[...A].sort()});setPhone(i,val(f,'phone'))},
+  f=>{const w=f.querySelector('#f-aways'),r=()=>w.innerHTML=[...A].sort().map(d=>`<button type="button" class="sm" data-d="${esc(d)}" aria-label="Remove ${esc(d)}">${fmt(d,{weekday:'short',day:'numeric',month:'short'})} ×</button>`).join('')||'<span class="soft">None</span>';r();f.querySelector('#f-add').onclick=()=>{const d=val(f,'date');if(d){A.add(d);f.querySelector('#f-date').value='';r()}};w.onclick=e=>{const b=e.target.closest('[data-d]');if(b){A.delete(b.dataset.d);r()}};f.querySelector('#f-del').onclick=()=>{const o=S.contacts[i];del('cast',i);if(o)del('contacts',i);dlg.close();toast(c.name+' removed',()=>{put('cast',i,c);if(o)put('contacts',i,o)})}})}
+function dScene(i,act){const z=S.scenes[i]||{act:act||scenes().at(-1)?.act||1,num:'',cast:[]},P=new Set(z.cast||[]);if(!i)z.num=String(1+Math.max(0,...scenes().filter(s=>s.act===z.act).map(s=>parseInt(s.num)||0)));
+  open(`<h2>${i?'Edit':'Add'} scene</h2><div class="two"><label>Act<input id="f-act" type="number" min="1" max="12" required value="${z.act}"></label><label>Scene<input id="f-num" required maxlength="12" value="${esc(z.num)}"></label></div><label>Title or note (optional)<input id="f-title" value="${esc(z.title)}"></label><fieldset><legend>Actors in this scene</legend><div class="row">${cast().map(c=>chip('c',c.id,P.has(c.id),esc(c.name)+(c.role?` <small>${esc(c.role)}</small>`:''))).join('')||'<span class="soft">Add your actors first, then come back to assign them.</span>'}</div></fieldset>${foot(i,i?'':'<button value="more">Save and add another</button>')}`,
+  (f,s)=>{const a=+val(f,'act');put('scenes',i||id(),{pid:pid(),act:a,num:val(f,'num'),title:val(f,'title'),cast:[...P]});tab='scenes';draw();if(s?.value==='more')setTimeout(()=>dScene(null,a))},
+  f=>{f.addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){const c=b.dataset.c;P.has(c)?P.delete(c):P.add(c);b.setAttribute('aria-pressed',P.has(c))}});const d=f.querySelector('#f-del');if(d)d.onclick=()=>{const o=S.scenes[i];del('scenes',i);dlg.close();toast('Scene deleted',()=>put('scenes',i,o))}})}
+function dReh(i,copy){
+  const p=S.productions[pid()],src=S.rehearsals[i||copy],last=rehs().at(-1);
+  const r=src?structuredClone(src):{date:last?shift(last.date,7):iso(new Date),start:p.start||'19:30',end:p.end,venue:p.venue};
+  if(!src&&r.date<iso(new Date))r.date=iso(new Date);if(copy)r.date=shift(r.date,7);
+  const A=new Set(r.acts),Z=new Set(r.scenes),add=new Set(r.add),out=new Set(r.out);let full=!!r.full;
+  const cur=()=>({full,acts:full?[]:[...A].sort((a,b)=>a-b),scenes:full?[]:[...Z].filter(z=>S.scenes[z]&&!A.has(S.scenes[z].act)),add:[...add],out:[...out]});
+  open(`<h2>${i?'Edit':'Add'} rehearsal</h2><div class="two"><label>Date<input id="f-date" type="date" required value="${esc(r.date)}"></label><label>Starts<input id="f-start" type="time" required value="${esc(r.start)}"></label><label>Ends<input id="f-end" type="time" value="${esc(r.end)}"></label></div><label>Venue<input id="f-venue" value="${esc(r.venue)}"></label><fieldset><legend>What are you rehearsing?</legend><div id="f-what"></div></fieldset><label>Anything else (optional)<input id="f-other" placeholder="Songs, fight call, costume fitting" value="${esc(r.other)}"></label><fieldset><legend id="f-count"></legend><p class="soft" style="margin-bottom:8px">Tap a name to call someone extra or release them.</p><div class="row" id="f-who"></div></fieldset><fieldset><legend id="f-ccount"></legend><div class="row" id="f-crew"></div></fieldset><p class="warn" id="f-warn"></p><label>Notes for everyone called<textarea id="f-notes" rows="2">${esc(r.notes)}</textarea></label>${foot(i)}`,
+  f=>put('rehearsals',i||id(),{pid:pid(),date:val(f,'date'),start:val(f,'start'),end:val(f,'end'),venue:val(f,'venue'),other:val(f,'other'),notes:val(f,'notes'),...cur()}),
+  f=>{const what=f.querySelector('#f-what'),wh=f.querySelector('#f-who'),cr=f.querySelector('#f-crew'),C=cast(),D=crew(),ZZ=scenes();
+    what.innerHTML=`<div style="margin-bottom:10px">${chip('full','1',0,'Full run','f')}</div>`+actList().map(a=>`<div class="grp row">${chip('a',a,0,'Whole of Act '+a)}${ZZ.filter(z=>z.act===a).map(z=>chip('z',z.id,0,'Scene '+esc(z.num)+(z.title?` <small>${esc(z.title)}</small>`:''))).join('')}</div>`).join('');
+    wh.innerHTML=C.map(c=>chip('c',c.id,0,esc(c.name))).join('')||'<span class="soft">No actors added yet.</span>';
+    cr.innerHTML=D.length?chip('all',1,0,'All creatives','f')+D.map(c=>chip('c',c.id,0,esc(c.name)+(c.role?` <small>${esc(c.role)}</small>`:''))).join(''):'<span class="soft">None added yet. Add your director, choreographer and others in the Creatives tab.</span>';
+    const r=()=>{const q=cur(),n=needed(q),k=called(q),date=val(f,'date');
+      what.querySelectorAll('button').forEach(b=>{const d=b.dataset;if(d.full)b.setAttribute('aria-pressed',full);else{const act=+(d.a||S.scenes[d.z]?.act),cov=full||(d.z&&A.has(act));b.disabled=cov;b.setAttribute('aria-pressed',cov||(d.a?A.has(act):Z.has(d.z)))}});
+      f.querySelectorAll('[data-c]').forEach(b=>{const c=b.dataset.c;b.setAttribute('aria-pressed',k.some(x=>x.id===c));b.classList.toggle('sub',n.has(c)&&out.has(c))});
+      const kc=k.filter(isC).length;f.querySelector('#f-count').textContent=`Actors called: ${k.length-kc} of ${C.length}`;f.querySelector('#f-ccount').textContent=`Creatives called: ${kc} of ${D.length}`;cr.querySelector('[data-all]')?.setAttribute('aria-pressed',kc===D.length);
+      const bad=k.filter(c=>(c.away||[]).includes(date));f.querySelector('#f-warn').textContent=bad.length?'Unavailable that day: '+and(bad.map(c=>c.name)):''};
+    f.addEventListener('click',e=>{const b=e.target.closest('.pick');if(!b)return;const d=b.dataset,tg=(s,v)=>s.has(v)?s.delete(v):s.add(v);if(d.full)full=!full;else if(d.a)tg(A,+d.a);else if(d.z)tg(Z,d.z);else if(d.all){const on=b.getAttribute('aria-pressed')!=='true',n=needed(cur());for(const{id:c}of D){add.delete(c);out.delete(c);if(on&&!n.has(c))add.add(c);if(!on&&n.has(c))out.add(c)}}else{const n=needed(cur()).has(d.c);if(n){add.delete(d.c);tg(out,d.c)}else{out.delete(d.c);tg(add,d.c)}}r()});
+    f.querySelector('#f-date').onchange=r;r();
+    const x=f.querySelector('#f-del');if(x)x.onclick=()=>{const o=S.rehearsals[i];del('rehearsals',i);dlg.close();toast('Rehearsal deleted',()=>put('rehearsals',i,o))}})}
+
+// ---------- share
+function text(){const a=actor(),C=people(),Z=scenes();return `${S.productions[pid()].title}: ${a?'calls for '+a.name:'rehearsal calls'}\n\n`+shown().map(r=>`${long(r.date)}, ${time(r)}${r.venue?', '+r.venue:''}\n${parts(r).map(x=>x[1]).join('; ')}${a?'':'\n'+plain(r,called(r,C,Z))}${r.notes?'\nNote: '+r.notes:''}`).join('\n\n')}
+async function copy(){const t=text();try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into WhatsApp or an email.')}catch{open(`<h2>Copy this text</h2><textarea id="f-t" rows="14" readonly>${esc(t)}</textarea><div class="foot"><button type="button" data-x>Close</button></div>`,()=>{},f=>setTimeout(()=>f.querySelector('#f-t').select()))}}
+function ics(){const e=s=>String(s||'').replace(/[\\;,]/g,'\\$&').replace(/\r?\n/g,'\\n'),C=people(),Z=scenes(),T=S.productions[pid()].title,d=(a,b)=>a.replace(/-/g,'')+'T'+b.replace(':','')+'00',st=new Date().toISOString().replace(/[-:]|\.\d+/g,'');
+  const fold=l=>{let o='',n=0;for(const c of l){const b=new TextEncoder().encode(c).length;if(n+b>74){o+='\r\n ';n=1}o+=c;n+=b}return o};
+  return['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Whos Called//EN',...shown().flatMap(r=>['BEGIN:VEVENT','UID:'+r.id+'@rehearsal-schedule','DTSTAMP:'+st,'DTSTART:'+d(r.date,r.start),...(r.end?['DTEND:'+d(r.end<=r.start?shift(r.date,1):r.date,r.end)]:[]),'SUMMARY:'+e(T+': '+parts(r).map(x=>x[1]).join('; ')),'LOCATION:'+e(r.venue),'DESCRIPTION:'+e(plain(r,called(r,C,Z))+(r.notes?'\n'+r.notes:'')),'END:VEVENT']),'END:VCALENDAR'].map(fold).join('\r\n')+'\r\n'}
+
+function demo(){const k=id(),t=iso(new Date),tu=36+(9-dt(shift(t,36)).getDay())%7,n=['Theseus','Hippolyta','Egeus','Hermia','Lysander','Demetrius','Helena','Oberon','Titania','Puck','Quince','Bottom'],who=['Martin Hale','Joanna Price','Colin Webb','Priya Shah','Tom Ellis','Marcus Reid','Beth Lawson','Daniel Osei','Ruth Callan','Ella Finch','Geoff Marsh','Sam Doyle'],I={};
+  keep({pid:k,actor:''});tab='schedule';put('productions',k,{title:'Example: A Midsummer Night’s Dream',acts:5,start:'19:30',end:'22:00',venue:'Church hall',open:shift(t,tu),close:shift(t,tu+4),show:'19:30',mats:'Saturday matinee at 14:30'});
+  n.forEach((r,i)=>{I[r]=id()+i;put('cast',I[r],{pid:k,name:who[i],role:r,order:i,away:r==='Helena'?[shift(t,14)]:[]});put('contacts',I[r],{pid:k,phone:'07700 900'+(101+i)})});
+  const K={};[['dir','Helen Marlow','Director'],['asst','Owen Pryce','Assistant Director'],['chor','Nadia Rahman','Choreographer'],['fight','Lewis Grant','Fight Director'],['cos','Marian Cole','Costume Designer'],['pm','Rachel Dunn','Production Manager'],['sm','Fiona Blake','Stage Manager'],['asm','Callum Reeve','Assistant Stage Manager'],['sd','Imogen Clarke','Sound Designer'],['so','Ben Foster','Sound Operator'],['ld','Yusuf Demir','Lighting Designer'],['lo','Chloe Barnes','Lighting Operator'],['ph','Peter Lang','Photographer']].forEach(([q,a,b],i)=>{K[q]=id()+q;put('cast',K[q],{pid:k,name:a,role:b,order:i,group:'creative',away:[]});put('contacts',K[q],{pid:k,phone:'07700 900'+(113+i)})});
+  const L=['Hermia','Lysander','Demetrius','Helena'],z={};
+  [[1,1,'The court',['Theseus','Hippolyta','Egeus',...L]],[1,2,'The players meet',['Quince','Bottom']],[2,1,'Oberon and Titania quarrel',['Puck','Oberon','Titania','Demetrius','Helena']],[2,2,'Lost in the wood',['Titania','Oberon','Puck',...L]],[3,1,'Bottom transformed',['Quince','Bottom','Puck','Titania']],[3,2,'The lovers fight',['Oberon','Puck',...L]],[4,1,'Waking',['Titania','Bottom','Oberon','Puck','Theseus','Hippolyta','Egeus',...L]],[4,2,'Bottom returns',['Quince','Bottom']],[5,1,'The play',n.filter(x=>x!=='Egeus')]].forEach(([a,s,x,c])=>{const i=id()+a+s;z[a+'.'+s]=i;put('scenes',i,{pid:k,act:a,num:String(s),title:x,cast:c.map(q=>I[q])})});
+  [[7,{scenes:[z['1.1']],add:[K.dir,K.asst,K.sm]}],[10,{scenes:[z['1.2'],z['3.1']],add:[K.dir,K.sm]}],[14,{acts:[2],other:'Fairy dance',add:[K.dir,K.chor,K.sm]}],[17,{scenes:[z['3.2']],other:'Fight call',add:[K.dir,K.fight,K.sm]}],[21,{acts:[1,2],add:[K.dir,K.asst,K.cos,K.sm,K.asm]}],[28,{full:true,notes:'Off book please.'}]].forEach(([d,o])=>put('rehearsals',id()+d,{pid:k,date:shift(t,d),start:'19:30',end:'22:00',venue:'Church hall',...o}))}
+
+// ---------- wiring
+const DO={prod:()=>dProd(pid()),newprod:()=>dProd(),demo,castadd:()=>dAdd(),crewadd:()=>dAdd(1),castedit:dCast,scene:i=>dScene(i),reh:i=>dReh(i),dup:i=>dReh(null,i),copy,past:()=>{past=!past;draw()},ics:async()=>{try{await dl.save({filename:'rehearsals'+(actor()?' '+actor().name.replace(/[^\p{L}\d ]/gu,''):'')+'.ics',data:ics()})}catch(e){if(e?.code&&!/declin|cancel|dismiss/.test(e.code))toast('The calendar file could not be saved here.')}}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-do],[data-tab]');if(!b)return;if(b.dataset.tab){tab=b.dataset.tab;keep({tab});draw();document.querySelector(`[data-tab=${tab}]`).focus()}else DO[b.dataset.do](b.dataset.id)});
+document.addEventListener('change',e=>{if(e.target.id==='psel'){keep({pid:e.target.value,actor:''});draw()}if(e.target.id==='actor'){keep({actor:e.target.value});draw();$('#actor').focus()}});
+draw();
+(async()=>{
+  const use=async n=>LOCAL[n]?.()||null;
+  use('downloads').then(d=>{dl=d;draw()});
+  const slow=setTimeout(()=>{if(!ready)$('#next').textContent='Still loading. Try reloading the page.'},10000);
+  db=await use('db');
+  if(!db){clearTimeout(slow);ready=true;note('This browser is blocking storage, so changes here won’t be kept after you close the page.');draw();return}
+  const got=new Set;
+  for(const k of KINDS)db.collection(k).limit(1000).onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]=d.data();for(const t of pend.values())if(t.k===k){if(t.o)o[t.i]=t.o;else delete o[t.i]}S[k]=o;if(k!=='contacts')got.add(k);if(got.size===4){ready=true;clearTimeout(slow)}draw()},()=>{if(k==='contacts')return;clearTimeout(slow);note('The schedule could not be loaded. Reload the page to try again.')});
+})();
+}
+</script>
+</body>
+</html>
