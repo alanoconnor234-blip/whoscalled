@@ -81,9 +81,9 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;padding:0;margin-bot
 <div id="toast" role="status" hidden></div>
 <script>
 {
-// Shared saving: paste the firebaseConfig from your Firebase project here. While this is null, the app saves in this browser only.
+// Shared saving, through this Firebase project. Set it to null and the app saves in this browser only.
 // These values are not secret. Access is controlled by firestore.rules.
-const FIREBASE=null;
+const FIREBASE={apiKey:'AIzaSyDlUC3SRI8ntoDYi2vxYzOatY_NNcVLJ5k',authDomain:'who-s-called.firebaseapp.com',projectId:'who-s-called',storageBucket:'who-s-called.firebasestorage.app',messagingSenderId:'691426825074',appId:'1:691426825074:web:993c6d80ef8741a60cc3eb'};
 const $=s=>document.querySelector(s),KINDS=['productions','cast','scenes','rehearsals','contacts'];// contacts: phone numbers
 const S=Object.fromEntries(KINDS.map(k=>[k,{}]));
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -317,7 +317,7 @@ draw();
   const use=async n=>LOCAL[n]?.()||null;
   use('downloads').then(d=>{dl=d;draw()});
   const slow=setTimeout(()=>{if(!ready&&!gate)$('#next').textContent='Still loading. Try reloading the page.'},10000);
-  if(FIREBASE)try{db=await cloud()}catch(e){clearTimeout(slow);show(' ','Not connected');note('Could not connect to the shared schedule. Check your connection and reload the page.');return}else db=await use('db');
+  if(FIREBASE)try{db=await cloud()}catch(e){clearTimeout(slow);show(' ','Not connected');note(e?.code==='permission-denied'?'Firebase refused access. Check that the rules in firestore.rules have been published, then reload the page.':'Could not connect to the shared schedule. Check your connection and reload the page.');return}else db=await use('db');
   if(!db){clearTimeout(slow);ready=true;note('This browser is blocking storage, so changes here won’t be kept after you close the page.');draw();return}
   const got=new Set;
   for(const k of KINDS)if(k!=='contacts'||canWrite)db.collection(k).limit(1000).onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]=d.data();for(const t of pend.values())if(t.k===k){if(t.o)o[t.i]=t.o;else delete o[t.i]}S[k]=o;if(k!=='contacts')got.add(k);if(got.size===4){ready=true;clearTimeout(slow)}draw()},()=>{if(k==='contacts')return;clearTimeout(slow);note('The schedule could not be loaded. Reload the page to try again.')});
