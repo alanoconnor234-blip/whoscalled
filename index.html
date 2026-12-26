@@ -81,6 +81,9 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;padding:0;margin-bot
 <div id="toast" role="status" hidden></div>
 <script>
 {
+// Shared saving: paste the firebaseConfig from your Firebase project here. While this is null, the app saves in this browser only.
+// These values are not secret. Access is controlled by firestore.rules.
+const FIREBASE=null;
 const $=s=>document.querySelector(s),KINDS=['productions','cast','scenes','rehearsals','contacts'];// contacts: phone numbers
 const S=Object.fromEntries(KINDS.map(k=>[k,{}]));
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -98,7 +101,7 @@ const keep=o=>{Object.assign(mem,o);try{localStorage.setItem('reh',JSON.stringif
 let db=null,dl=null,ready=false,canWrite=true,tab=mem.tab||'schedule',past=false;
 
 // ---------- storage
-const fail=()=>note('That change was not saved. This browser’s storage may be full or blocked.');
+const fail=e=>note(e?.code==='permission-denied'?'You can view this schedule but not change it. That change was not saved.':FIREBASE?'That change was not saved. Check your connection and try again.':'That change was not saved. This browser’s storage may be full or blocked.');
 function note(t){$('#note').textContent=t||'';$('#note').hidden=!t}
 const pend=new Map;let chain=Promise.resolve();
 // saves go one at a time; pending ones stay on screen if a live update lands first
@@ -120,6 +123,48 @@ const LOCAL={
   },
   downloads:()=>({async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/calendar;charset=utf-8'}));a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}})
 };
+
+// ---------- shared saving and sign-in, through Firebase
+let gate=null,gateLine='',FB=null,MEMBERS={},role='',nextStep=null;
+const show=(html,line)=>{gate=html;gateLine=line;draw()};
+const site=()=>location.origin+location.pathname;
+const lower=e=>e.trim().toLowerCase();
+const AUTHERR={'auth/invalid-credential':'That email and password don’t match. Try again, or use “Forgot password”.','auth/wrong-password':'That email and password don’t match. Try again, or use “Forgot password”.','auth/user-not-found':'That email and password don’t match. Try again, or create an account.','auth/email-already-in-use':'There is already an account for that email. Use “Sign in” instead.','auth/weak-password':'Choose a longer password, with at least 6 characters.','auth/password-does-not-meet-requirements':'Choose a longer or stronger password.','auth/invalid-email':'That email address doesn’t look right.','auth/too-many-requests':'Too many tries. Wait a few minutes, then try again.','auth/popup-blocked':'Your browser blocked the Google window. Allow pop-ups for this site, then try again.','auth/network-request-failed':'Could not connect. Check your connection and try again.','auth/unauthorized-domain':'This web address has not been added to the authorised domains in Firebase.','auth/operation-not-allowed':'This way of signing in has not been switched on in Firebase.'};
+const authFail=e=>{if(!/popup-closed|cancelled-popup/.test(e?.code||''))say(AUTHERR[e?.code]||'That didn’t work. Please try again.')};
+const say=t=>{const m=$('#g-msg');if(m)m.textContent=t;else toast(t)};
+const gBox=(h,b)=>`<div class="empty"><h2>${h}</h2>${b}<p class="warn" id="g-msg" role="status"></p></div>`;
+const gSignIn=()=>gBox('Sign in','<p>Sign in with the email address your company has for you.</p><button class="go" data-do="google">Continue with Google</button><form id="signin" style="padding:20px 0 0"><label>Email<input id="g-email" type="email" autocomplete="username" required></label><label>Password<input id="g-pass" type="password" autocomplete="current-password" required minlength="6"></label><div class="row"><button class="go">Sign in</button><button value="new">Create account</button><button type="button" data-do="forgot">Forgot password</button></div></form>');
+const gVerify=()=>gBox('Confirm your email',`<p>We sent a link to ${esc(FB.auth.currentUser.email)}. Open it, then come back here. If you can’t see it, check your junk folder.</p><div class="row"><button class="go" data-do="verified">I’ve confirmed it</button><button data-do="resend">Send it again</button><button data-do="signout">Sign out</button></div>`);
+const gClaim=()=>gBox('Set up your company','<p>Nobody is in charge of this schedule yet. If that’s you, continue. You’ll be able to make changes and choose who else can see it.</p><div class="row"><button class="go" data-do="claim">I’m in charge of this schedule</button><button data-do="signout">Sign out</button></div>');
+const gWait=()=>gBox('You’re not on the list yet',`<p>You’re signed in as ${esc(FB.auth.currentUser.email)}. Ask the person who runs the schedule to add that address. This page will open by itself once they have.</p><button data-do="signout">Sign out</button>`);
+// a step waits for its button, and stays put if the action behind it fails
+const step=(html,line,act)=>new Promise(done=>{nextStep=async()=>{try{if(await act()){nextStep=null;done()}}catch(e){authFail(e)}};show(html,line)});
+async function cloud(){
+  const url='https://www.gstatic.com/firebasejs/13.5.1/firebase-';
+  const[P,A,F]=await Promise.all(['app','auth','firestore'].map(x=>import(url+x+'.js')));
+  const app=P.initializeApp(FIREBASE),auth=A.getAuth(app),fs=F.getFirestore(app);FB={A,F,auth,fs};
+  // changing account starts the page afresh, so nothing from the last person stays on screen
+  const user=await new Promise(done=>{let had='';A.onAuthStateChanged(auth,u=>{if(had){if(u?.uid!==had)location.reload()}else if(u){had=u.uid;done(u)}else show(gSignIn(),'Sign in to see your calls')})});
+  if(!user.emailVerified)await step(gVerify(),'One more step',async()=>{await user.reload();if(!auth.currentUser.emailVerified){say('That email isn’t confirmed yet. Open the link we sent, then try again.');return false}await user.getIdToken(true);return true});
+  const own=F.doc(fs,'settings','owner');let o=await F.getDoc(own);
+  if(!o.exists()){await step(gClaim(),'Welcome',async()=>{try{await F.setDoc(own,{uid:user.uid})}catch(e){if(!(await F.getDoc(own)).exists())throw e}return true});o=await F.getDoc(own)}
+  if(o.data().uid===user.uid){role='owner';F.onSnapshot(F.collection(fs,'members'),s=>{MEMBERS=Object.fromEntries(s.docs.map(d=>[d.id,d.data().role]));listPeople()},()=>{})}
+  else role=await new Promise((done,no)=>{let had='';F.onSnapshot(F.doc(fs,'members',lower(user.email)),d=>{if(d.metadata.hasPendingWrites)return;const r=d.exists()?d.data().role:'';if(had){if(r!==had)location.reload()}else if(r){had=r;done(r)}else if(!d.metadata.fromCache)show(gWait(),'Almost there')},no)});
+  canWrite=role!=='view';gate=null;
+  const off=()=>note(navigator.onLine?'':'You’re offline. Keep this page open and your changes will save when you reconnect.');addEventListener('online',off);addEventListener('offline',off);
+  return{doc:p=>{const d=F.doc(fs,...p.split('/'));return{set:v=>F.setDoc(d,v),delete:()=>F.deleteDoc(d)}},collection:c=>({limit(n){return{onSnapshot:(f,no)=>F.onSnapshot(F.query(F.collection(fs,c),F.limit(n)),f,no)}}})};
+}
+// shows entered before shared saving was added
+const older=()=>{if(!FIREBASE||!canWrite)return[];try{return Object.entries(JSON.parse(localStorage.getItem(KEY)||'{}')).filter(([p,o])=>o&&KINDS.includes(p.split('/')[0]))}catch{return[]}};
+const LEVEL={view:'Can view',edit:'Can make changes'};
+const levels=(v,a)=>`<select ${a}>${Object.entries(LEVEL).map(([k,t])=>`<option value="${k}" ${k===v?'selected':''}>${t}</option>`).join('')}</select>`;
+function listPeople(){const b=$('#p-list');if(b)b.innerHTML=Object.keys(MEMBERS).sort().map(e=>`<div class="item" style="align-items:center;flex-wrap:wrap"><div style="flex:1 1 200px;overflow-wrap:anywhere">${esc(e)}</div><div class="row">${levels(MEMBERS[e],`data-role="${esc(e)}" aria-label="Access for ${esc(e)}" style="width:auto"`)}<button type="button" class="sm" data-gone="${esc(e)}">Remove</button></div></div>`).join('')||'<p class="soft">Nobody else yet.</p>'}
+function dPeople(){
+  const{F,fs}=FB,at=e=>F.doc(fs,'members',e),go=(p,t)=>p.then(()=>t&&toast(t),()=>toast('That was not saved. Check your connection and try again.'));
+  open(`<h2>Who can see this</h2><p>Add the email address each person will sign in with. People who can only view see every show and call, but not phone numbers.</p><div class="two"><label>Email<input id="f-email" type="email" required autocomplete="off"></label><label>Access${levels('view','id="f-role"')}</label></div><div><button class="go">Add person</button></div><fieldset><legend>People you’ve added</legend><div id="p-list"></div></fieldset><div class="foot"><button type="button" id="f-inv">Copy invitation</button><button type="button" data-x>Close</button></div>`,
+  f=>{const e=lower(val(f,'email'));if(e===lower(FB.auth.currentUser.email))toast('That’s you. You can already make changes.');else go(F.setDoc(at(e),{role:val(f,'role')}),e+' added. Now send them the invitation.');f.querySelector('#f-email').value='';f.querySelector('#f-role').value='view';return false},
+  f=>{listPeople();f.addEventListener('change',e=>{const m=e.target.dataset.role;if(m)go(F.setDoc(at(m),{role:e.target.value}),'Access changed')});f.addEventListener('click',e=>{const m=e.target.dataset.gone;if(m)go(F.deleteDoc(at(m)),m+' removed')});
+    f.querySelector('#f-inv').onclick=async()=>{const t='Our rehearsal schedule is at '+site()+'\nSign in with the email address I have for you. If that isn’t a Google account, choose “Create account” and set a password.';try{await navigator.clipboard.writeText(t);toast('Copied. Paste it into WhatsApp or an email.')}catch{toast(site())}}})}
 
 // ---------- the show
 const phone=i=>S.contacts[i]?.phone||'';
@@ -154,12 +199,13 @@ function draw(){
   const p=S.productions[pid()],P=Object.keys(S.productions);
   $('#title').textContent=p?.title||'Who’s Called';$('#app').hidden=!p;$('#title').classList.toggle('solo',!p);const rt=runText(p);$('#run').hidden=!rt;$('#run').innerHTML=esc(rt)+(p?.mats?'<small>'+esc(p.mats)+'</small>':'');
   $('#prod').innerHTML=!p?'':(P.length>1?`<select id="psel" aria-label="Show" style="width:auto;max-width:220px;margin:0">${P.map(i=>`<option value="${esc(i)}" ${i===pid()?'selected':''}>${esc(S.productions[i].title)}</option>`).join('')}</select>`:'')+ed('<button data-do="prod">Show details</button><button data-do="newprod">New show</button>');
+  if(role)$('#prod').innerHTML+=(role==='owner'?'<button data-do="people">People</button>':'')+'<button data-do="signout">Sign out</button>';
   $('#tabs').hidden=!p;$('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-tab="${k}" aria-current="${k===tab}">${v}</button>`).join('');
   const n=p&&rehs().find(r=>r.date>=iso(new Date));
-  $('#next').textContent=!ready?'Loading…':n?`Next: ${long(n.date)}, ${n.start}. ${parts(n).map(x=>x[1]).join('; ')}`:p?'No rehearsals coming up yet':'Plan by scene, act or full run, and see who is needed';
-  $('#view').innerHTML=!ready?'':!p?welcome():{schedule:vSched,grid:vGrid,cast:()=>vCast(),crew:()=>vCast(1),scenes:vScenes}[tab]();
+  $('#next').textContent=gate?gateLine:!ready?'Loading…':n?`Next: ${long(n.date)}, ${n.start}. ${parts(n).map(x=>x[1]).join('; ')}`:p?'No rehearsals coming up yet':'Plan by scene, act or full run, and see who is needed';
+  $('#view').innerHTML=gate?gate:!ready?'':!p?welcome():{schedule:vSched,grid:vGrid,cast:()=>vCast(),crew:()=>vCast(1),scenes:vScenes}[tab]();
 }
-const welcome=()=>canWrite?`<div class="empty"><h2>Start with your show</h2><p>Add your actors and production team, say who is in each scene, then schedule rehearsals. Pick scenes, a whole act or a full run and the right actors are called for you.</p><div class="row"><button class="go" data-do="newprod">Set up a show</button><button data-do="demo">Load an example</button></div></div>`:'<div class="empty"><h2>Nothing scheduled yet</h2><p>Rehearsals will appear here once the show has been set up.</p></div>';
+const welcome=()=>canWrite?`<div class="empty"><h2>Start with your show</h2><p>Add your actors and production team, say who is in each scene, then schedule rehearsals. Pick scenes, a whole act or a full run and the right actors are called for you.</p><div class="row"><button class="go" data-do="newprod">Set up a show</button><button data-do="demo">Load an example</button>${older().length?'<button data-do="bring">Bring over shows from this browser</button>':''}</div></div>`:'<div class="empty"><h2>Nothing scheduled yet</h2><p>Rehearsals will appear here once the show has been set up.</p></div>';
 const picker=()=>`<label>Show calls for<select id="actor"><option value="">Everyone</option>${[['Actors',cast()],['Production',crew()]].filter(g=>g[1].length).map(([g,l])=>`<optgroup label="${g}">${l.map(c=>`<option value="${esc(c.id)}" ${mem.actor===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>`;
 const actor=()=>people().find(c=>c.id===mem.actor);
 function shown(){const a=actor(),t=iso(new Date),C=people(),Z=scenes();return rehs().filter(r=>(past||r.date>=t)&&(!a||called(r,C,Z).some(c=>c.id===a.id)))}
@@ -257,18 +303,24 @@ function demo(){const k=id(),t=iso(new Date),tu=36+(9-dt(shift(t,36)).getDay())%
   [[7,{scenes:[z['1.1']],add:[K.dir,K.asst,K.sm]}],[10,{scenes:[z['1.2'],z['3.1']],add:[K.dir,K.sm]}],[14,{acts:[2],other:'Fairy dance',add:[K.dir,K.md,K.chor,K.sm]}],[17,{scenes:[z['3.2']],other:'Fight call',add:[K.dir,K.fight,K.sm]}],[21,{acts:[1,2],add:[K.dir,K.asst,K.md,K.band,K.cos,K.sm,K.asm]}],[28,{full:true,notes:'Off book please.'}]].forEach(([d,o])=>put('rehearsals',id()+d,{pid:k,date:shift(t,d),start:'19:30',end:'22:00',venue:'Church hall',...o}))}
 
 // ---------- wiring
-const DO={prod:()=>dProd(pid()),newprod:()=>dProd(),demo,castadd:()=>dAdd(),crewadd:()=>dAdd(1),castedit:dCast,scene:i=>dScene(i),reh:i=>dReh(i),dup:i=>dReh(null,i),copy,past:()=>{past=!past;draw()},ics:async()=>{try{await dl.save({filename:'rehearsals'+(actor()?' '+actor().name.replace(/[^\p{L}\d ]/gu,''):'')+'.ics',data:ics()})}catch(e){if(e?.code&&!/declin|cancel|dismiss/.test(e.code))toast('The calendar file could not be saved here.')}}};
+const DO={people:dPeople,signout:()=>FB.A.signOut(FB.auth),google:()=>FB.A.signInWithPopup(FB.auth,new FB.A.GoogleAuthProvider).catch(authFail),verified:()=>nextStep?.(),claim:()=>nextStep?.(),
+  resend:()=>FB.A.sendEmailVerification(FB.auth.currentUser,{url:site()}).then(()=>say('Sent. It can take a few minutes.'),authFail),
+  forgot:()=>{const e=$('#g-email');if(!e.reportValidity())return;FB.A.sendPasswordResetEmail(FB.auth,lower(e.value),{url:site()}).then(()=>say('If there’s an account for that email, a link to set a new password is on its way.'),authFail)},
+  bring:()=>older().forEach(([p,o])=>put(...p.split('/'),o)),
+  prod:()=>dProd(pid()),newprod:()=>dProd(),demo,castadd:()=>dAdd(),crewadd:()=>dAdd(1),castedit:dCast,scene:i=>dScene(i),reh:i=>dReh(i),dup:i=>dReh(null,i),copy,past:()=>{past=!past;draw()},ics:async()=>{try{await dl.save({filename:'rehearsals'+(actor()?' '+actor().name.replace(/[^\p{L}\d ]/gu,''):'')+'.ics',data:ics()})}catch(e){if(e?.code&&!/declin|cancel|dismiss/.test(e.code))toast('The calendar file could not be saved here.')}}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-do],[data-tab]');if(!b)return;if(b.dataset.tab){tab=b.dataset.tab;keep({tab});draw();document.querySelector(`[data-tab=${tab}]`).focus()}else DO[b.dataset.do](b.dataset.id)});
 document.addEventListener('change',e=>{if(e.target.id==='psel'){keep({pid:e.target.value,actor:''});draw()}if(e.target.id==='actor'){keep({actor:e.target.value});draw();$('#actor').focus()}});
+document.addEventListener('submit',e=>{if(e.target.id!=='signin')return;e.preventDefault();const{A,auth}=FB,m=lower($('#g-email').value),w=$('#g-pass').value;say('');
+  if(e.submitter?.value==='new')A.createUserWithEmailAndPassword(auth,m,w).then(c=>A.sendEmailVerification(c.user,{url:site()})).catch(authFail);else A.signInWithEmailAndPassword(auth,m,w).catch(authFail)});
 draw();
 (async()=>{
   const use=async n=>LOCAL[n]?.()||null;
   use('downloads').then(d=>{dl=d;draw()});
-  const slow=setTimeout(()=>{if(!ready)$('#next').textContent='Still loading. Try reloading the page.'},10000);
-  db=await use('db');
+  const slow=setTimeout(()=>{if(!ready&&!gate)$('#next').textContent='Still loading. Try reloading the page.'},10000);
+  if(FIREBASE)try{db=await cloud()}catch(e){clearTimeout(slow);show(' ','Not connected');note('Could not connect to the shared schedule. Check your connection and reload the page.');return}else db=await use('db');
   if(!db){clearTimeout(slow);ready=true;note('This browser is blocking storage, so changes here won’t be kept after you close the page.');draw();return}
   const got=new Set;
-  for(const k of KINDS)db.collection(k).limit(1000).onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]=d.data();for(const t of pend.values())if(t.k===k){if(t.o)o[t.i]=t.o;else delete o[t.i]}S[k]=o;if(k!=='contacts')got.add(k);if(got.size===4){ready=true;clearTimeout(slow)}draw()},()=>{if(k==='contacts')return;clearTimeout(slow);note('The schedule could not be loaded. Reload the page to try again.')});
+  for(const k of KINDS)if(k!=='contacts'||canWrite)db.collection(k).limit(1000).onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]=d.data();for(const t of pend.values())if(t.k===k){if(t.o)o[t.i]=t.o;else delete o[t.i]}S[k]=o;if(k!=='contacts')got.add(k);if(got.size===4){ready=true;clearTimeout(slow)}draw()},()=>{if(k==='contacts')return;clearTimeout(slow);note('The schedule could not be loaded. Reload the page to try again.')});
 })();
 }
 </script>

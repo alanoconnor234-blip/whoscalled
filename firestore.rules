@@ -1,0 +1,30 @@
+rules_version = '2';
+// Who's Called: who can see and change the shared schedule.
+// Paste all of this into Firebase > Firestore > Rules, then press Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function myEmail() { return request.auth.token.email.lower(); }
+    // the first person to set up the site; everyone else has to be added by them
+    function isOwner() { return signedIn() && get(/databases/$(database)/documents/settings/owner).data.uid == request.auth.uid; }
+    function myRole() { return get(/databases/$(database)/documents/members/$(myEmail())).data.role; }
+    function canEdit() { return isOwner() || (signedIn() && myRole() == 'edit'); }
+    function canView() { return isOwner() || (signedIn() && myRole() in ['edit', 'view']); }
+
+    match /settings/owner {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
+    }
+    match /members/{email} {
+      allow get: if (signedIn() && email == myEmail()) || isOwner();
+      allow list, delete: if isOwner();
+      allow create, update: if isOwner() && request.resource.data.keys().hasOnly(['role']) && request.resource.data.role in ['edit', 'view'];
+    }
+    match /productions/{id} { allow read: if canView(); allow write: if canEdit(); }
+    match /cast/{id} { allow read: if canView(); allow write: if canEdit(); }
+    match /scenes/{id} { allow read: if canView(); allow write: if canEdit(); }
+    match /rehearsals/{id} { allow read: if canView(); allow write: if canEdit(); }
+    // phone numbers: only people who can make changes
+    match /contacts/{id} { allow read, write: if canEdit(); }
+  }
+}
