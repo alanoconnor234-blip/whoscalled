@@ -33,7 +33,8 @@ header :focus-visible{outline-color:var(--sun)}
 select,input,textarea{width:100%;min-height:44px;padding:9px 12px;border:1px solid light-dark(#b99aa0,#77505a);border-radius:8px;background:var(--bg);font-size:16px}
 .top:has(+nav[hidden]){padding-bottom:24px}
 nav{display:flex;gap:4px;margin-top:24px;overflow-x:auto}
-header nav button{flex:none;background:none;border:0;border-radius:8px 8px 0 0;color:#fff}
+header nav button img{flex:none;box-sizing:content-box;padding:4px;border-radius:9px;background:#fff6e0}
+header nav button{flex:none;display:flex;align-items:center;gap:9px;padding:7px 14px 7px 9px;background:none;border:0;border-radius:8px 8px 0 0;color:#fff}
 header nav button[aria-current=true]{background:var(--sun);color:#21090f}
 main{padding-block:28px 72px}
 .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:20px}
@@ -69,6 +70,9 @@ fieldset{border:0;padding:0;margin:0}legend{font-weight:700;padding:0;margin-bot
 .person{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 44px;gap:10px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}.person:first-child{border:0;padding-top:0}.person [data-rm]{padding:0;font-size:20px;grid-column:4}
 @media(max-width:600px){.person{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.person label:first-child{grid-column:1/-1}.person [data-rm]{grid-column:2;justify-self:end;width:44px}.side{justify-items:start}.run{text-align:left}.reh{grid-template-columns:58px minmax(0,1fr);gap:4px 14px}.day b{font-size:36px}.acts{grid-column:2;margin-top:8px}form{padding:16px}.foot{margin:0 -16px -16px;padding:12px 16px}}
 </style>
+<link rel="icon" href="icons/tab.png" type="image/png" sizes="96x96">
+<link rel="icon" href="icons/curtain-dark.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="icons/home-screen.png">
 </head>
 <body>
 <header class="band"><div class="in">
@@ -194,6 +198,7 @@ const plain=(r,L)=>lines(r,L).map(x=>x.join(': ')).join('\n');
 
 // ---------- views
 const TABS={schedule:'Schedule',grid:'Call grid',cast:'Actors',crew:'Production',scenes:'Acts and scenes'};
+const ICON={schedule:'curtain-dark',grid:'spotlight',cast:'masks',crew:'megaphone',scenes:'script'};
 const ed=h=>canWrite?h:'';
 function draw(){
   const p=S.productions[pid()],P=Object.keys(S.productions);
@@ -201,7 +206,7 @@ function draw(){
   $('#prod').innerHTML=!p?'':(P.length>1?`<select id="psel" aria-label="Show" style="width:auto;max-width:220px;margin:0">${P.map(i=>`<option value="${esc(i)}" ${i===pid()?'selected':''}>${esc(S.productions[i].title)}</option>`).join('')}</select>`:'')+ed('<button data-do="prod">Show details</button><button data-do="newprod">New show</button>');
   if(p)$('#prod').innerHTML+=`<button data-do="files">${canWrite?'Import and export':'Export'}</button>`;
   if(role)$('#prod').innerHTML+=(role==='owner'?'<button data-do="people">People</button>':'')+'<button data-do="signout">Sign out</button>';
-  $('#tabs').hidden=!p;$('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-tab="${k}" aria-current="${k===tab}">${v}</button>`).join('');
+  $('#tabs').hidden=!p;$('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-tab="${k}" aria-current="${k===tab}"><img src="icons/${ICON[k]}.svg" alt="" width="26" height="26">${v}</button>`).join('');
   const n=p&&rehs().find(r=>r.date>=iso(new Date));
   $('#next').textContent=gate?gateLine:!ready?'Loading…':n?`Next: ${long(n.date)}, ${n.start}. ${parts(n).map(x=>x[1]).join('; ')}`:p?'No rehearsals coming up yet':'Plan by scene, act or full run, and see who is needed';
   $('#view').innerHTML=gate?gate:!ready?'':!p?welcome():{schedule:vSched,grid:vGrid,cast:()=>vCast(),crew:()=>vCast(1),scenes:vScenes}[tab]();
