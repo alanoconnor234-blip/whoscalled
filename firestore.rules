@@ -15,6 +15,18 @@ service cloud.firestore {
       allow get: if signedIn();
       allow create: if signedIn() && request.resource.data.keys().hasOnly(['uid']) && request.resource.data.uid == request.auth.uid;
     }
+    // where requests to join are emailed; anyone with a confirmed email can see it
+    match /settings/contact {
+      allow get: if signedIn();
+      allow delete: if isOwner();
+      allow create, update: if isOwner() && request.resource.data.keys().hasOnly(['email']) && request.resource.data.email is string && request.resource.data.email.size() <= 200;
+    }
+    // people asking to be added: each can only ask for their own confirmed address
+    match /requests/{email} {
+      allow get: if (signedIn() && email == myEmail()) || isOwner();
+      allow create, update: if signedIn() && email == myEmail() && request.resource.data.keys().hasOnly(['name', 'at']) && request.resource.data.name is string && request.resource.data.name.size() <= 100 && request.resource.data.at == request.time;
+      allow list, delete: if isOwner();
+    }
     match /members/{email} {
       allow get: if (signedIn() && email == myEmail()) || isOwner();
       allow list, delete: if isOwner();
