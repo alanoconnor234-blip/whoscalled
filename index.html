@@ -149,7 +149,9 @@ async function cloud(){
   const app=P.initializeApp(FIREBASE),auth=A.getAuth(app),fs=F.getFirestore(app);FB={A,F,auth,fs};
   // changing account starts the page afresh, so nothing from the last person stays on screen
   const user=await new Promise(done=>{let had='';A.onAuthStateChanged(auth,u=>{if(had){if(u?.uid!==had)location.reload()}else if(u){had=u.uid;done(u)}else show(gSignIn(),'Sign in to see your calls')})});
-  if(!user.emailVerified)await step(gVerify(),'One more step',async()=>{await user.reload();if(!auth.currentUser.emailVerified){say('That email isn’t confirmed yet. Open the link we sent, then try again.');return false}await user.getIdToken(true);return true});
+  if(!user.emailVerified)await step(gVerify(),'One more step',async()=>{await user.reload();if(!auth.currentUser.emailVerified){say('That email isn’t confirmed yet. Open the link we sent, then try again.');return false}return true});
+  // the pass Firebase saved at sign-up still says the email is unconfirmed, and the rules read that pass, so get a new one
+  if(!(await user.getIdTokenResult()).claims.email_verified)await user.getIdToken(true);
   const own=F.doc(fs,'settings','owner');let o=await F.getDoc(own);
   if(!o.exists()){await step(gClaim(),'Welcome',async()=>{try{await F.setDoc(own,{uid:user.uid})}catch(e){if(!(await F.getDoc(own)).exists())throw e}return true});o=await F.getDoc(own)}
   if(o.data().uid===user.uid){role='owner';F.onSnapshot(F.collection(fs,'members'),s=>{MEMBERS=Object.fromEntries(s.docs.map(d=>[d.id,d.data().role]));listPeople()},()=>{})}
@@ -503,7 +505,7 @@ draw();
   const use=async n=>LOCAL[n]?.()||null;
   use('downloads').then(d=>{dl=d;draw()});
   const slow=setTimeout(()=>{if(!ready&&!gate)$('#next').textContent='Still loading. Try reloading the page.'},10000);
-  if(FIREBASE)try{db=await cloud()}catch(e){clearTimeout(slow);show(' ','Not connected');note(e?.code==='permission-denied'?'Firebase refused access. Check that the rules in firestore.rules have been published, then reload the page.':'Could not connect to the shared schedule. Check your connection and reload the page.');return}else db=await use('db');
+  if(FIREBASE)try{db=await cloud()}catch(e){clearTimeout(slow);show(FB?.auth.currentUser?'<button data-do="signout">Sign out</button>':' ','Not connected');note(e?.code==='permission-denied'?'Firebase refused access. Check that the rules in firestore.rules have been published, then reload the page.':'Could not connect to the shared schedule. Check your connection and reload the page.');return}else db=await use('db');
   if(!db){clearTimeout(slow);ready=true;note('This browser is blocking storage, so changes here won’t be kept after you close the page.');draw();return}
   const got=new Set;
   for(const k of KINDS)if(k!=='contacts'||canWrite)db.collection(k).limit(1000).onSnapshot(s=>{const o={};for(const d of s.docs)o[d.id]=d.data();for(const t of pend.values())if(t.k===k){if(t.o)o[t.i]=t.o;else delete o[t.i]}S[k]=o;if(k!=='contacts')got.add(k);if(got.size===4){ready=true;clearTimeout(slow)}draw()},()=>{if(k==='contacts')return;clearTimeout(slow);note('The schedule could not be loaded. Reload the page to try again.')});
