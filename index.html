@@ -20,7 +20,7 @@ h2{font-size:28px}h3{font-size:17px}
 header{color:#fff;background:linear-gradient(#0000 60%,#3a0510aa),repeating-linear-gradient(90deg,#6d0c1c 0,#94172c 22px,#a81f36 34px,#7c0f21 52px,#6d0c1c 64px);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 32px);border-bottom:6px solid var(--sun)}
 h1{font-size:clamp(28px,5vw,42px);text-shadow:0 2px 0 #3a0510;overflow-wrap:anywhere}
 .top{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
-.top>div:first-child{flex:1 1 300px}.app,h1.solo{white-space:nowrap;font:400 clamp(28px,11vw,64px)/1 Limelight,"Rozha One",Georgia,serif;color:var(--sun);text-shadow:0 3px 0 #3a0510}.app{margin-bottom:14px}.side{display:grid;gap:14px;justify-items:end}.run{font-family:"Rozha One",Georgia,serif;font-size:clamp(22px,3.4vw,30px);line-height:1.15;text-align:right;text-shadow:0 2px 0 #3a0510}.run small{display:block;font:500 16px/1.4 Figtree,system-ui,sans-serif;margin-top:4px}.next{margin-top:8px;font-weight:500;text-shadow:0 1px 2px #3a0510}
+.top>div:first-child{flex:1 1 300px}.app,h1.solo{white-space:nowrap;font:400 clamp(28px,11vw,64px)/1 Limelight,"Rozha One",Georgia,serif;color:var(--sun);text-shadow:0 3px 0 #3a0510}.app{margin-bottom:14px}.side{display:grid;gap:14px;justify-items:end}.run{font-family:"Rozha One",Georgia,serif;font-size:clamp(22px,3.4vw,30px);line-height:1.15;text-align:right;text-shadow:0 2px 0 #3a0510}.run small{display:block;font:500 16px/1.4 Figtree,system-ui,sans-serif;margin-top:4px}.next{white-space:pre-line;margin-top:8px;font-weight:500;text-shadow:0 1px 2px #3a0510}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 button,select,input,textarea{font:inherit;color:inherit}
 button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
@@ -231,7 +231,7 @@ function draw(){
   if(role)$('#prod').innerHTML+=(role==='owner'?`<button data-do="people"${asking()?' class="ping"':''}>People${asking()?` (${asking()} asking)`:''}</button>`:'')+'<button data-do="signout">Sign out</button>';
   $('#tabs').hidden=!p;$('#tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-tab="${k}" aria-current="${k===tab}"><img src="icons/${ICON[k]}.svg" alt="" width="26" height="26">${v}</button>`).join('');
   const n=p&&rehs().find(r=>r.date>=iso(new Date));
-  $('#next').textContent=gate?gateLine:!ready?'Loading…':n?`Next: ${long(n.date)}, ${n.start}. ${parts(n).map(x=>x[1]).join('; ')}`:p?'No rehearsals coming up yet':'Plan by scene, act or full run, and see who is needed';
+  $('#next').textContent=gate?gateLine:!ready?'Loading…':n?`Next: ${long(n.date)}, ${n.start}${n.venue?', '+n.venue:''}\n${parts(n).map(x=>x[1]).join('; ')}`:p?'No rehearsals coming up yet':'Plan by scene, act or full run, and see who is needed';
   const w=$('.wrap'),at=w&&[w.scrollLeft,w.scrollTop];
   $('#view').innerHTML=gate?gate:!ready?'':!p?welcome():{schedule:vSched,grid:vGrid,cast:()=>vCast(),crew:()=>vCast(1),scenes:vScenes}[tab]();
   // a change arriving from someone else shouldn't jump the grid back to the start
